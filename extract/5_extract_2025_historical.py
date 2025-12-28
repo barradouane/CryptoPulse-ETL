@@ -1,6 +1,7 @@
 """
-EXTRACTION MASSIVE - Script 5: Données Historiques 2025 (OHLCV)
-Récupère l'historique complet 2025 pour 100 cryptos : Open, High, Low, Close, Volume.
+Extract complete 2025 historical data (OHLCV) for cryptocurrencies.
+Retrieves daily Open, High, Low, Close, and Volume data from CoinGecko API.
+Output: data/historical_2025/
 """
 
 import os
@@ -16,7 +17,6 @@ import json
 DATA_DIR = "data"
 HISTORICAL_DIR = os.path.join(DATA_DIR, "historical_2025")
 MASTER_FILE = f"{DATA_DIR}/master_top100_cryptos.csv"
-# Focus list of 12 core coins (CoinGecko IDs)
 CORE_COINS = [
     "bitcoin", "ethereum", "binancecoin", "solana", "ripple", "cardano",
     "avalanche-2", "dogecoin", "polkadot", "polygon", "litecoin", "chainlink"
@@ -24,12 +24,10 @@ CORE_COINS = [
 COINGECKO_API = "https://api.coingecko.com/api/v3"
 LOG_FORMAT = "%(asctime)s - %(levelname)s - %(message)s"
 
-# Date range for 2025
 START_DATE = datetime(2025, 1, 1)
-END_DATE = datetime(2025, 12, 14)  # Current date
+END_DATE = datetime(2025, 12, 14)
 DAYS_IN_2025 = (END_DATE - START_DATE).days
 
-# Setup logging
 logging.basicConfig(
     level=logging.INFO,
     format=LOG_FORMAT,

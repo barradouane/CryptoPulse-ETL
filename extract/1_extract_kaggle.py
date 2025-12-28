@@ -1,6 +1,6 @@
 """
-EXTRACTION LAYER - Script 1: Kaggle Dataset
-Downloads cryptocurrency history from Kaggle and creates reference file with ATH (All Time High).
+Extract historical cryptocurrency data from Kaggle dataset.
+Downloads crypto price history and generates reference file with all-time high values.
 """
 
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 import logging
 import zipfile
 
-# Setup Kaggle authentication BEFORE importing kaggle
+# Configure Kaggle authentication
 kaggle_json_path = os.path.expanduser('~/.kaggle/kaggle.json')
 if os.path.exists(kaggle_json_path):
     try:
@@ -31,23 +31,22 @@ OUTPUT_REF = f"{DATA_DIR}/ref_crypto_ath.csv"
 MAX_CRYPTOS = 100
 LOG_FORMAT = "%(asctime)s - %(levelname)s - %(message)s"
 
-# Setup logging with timestamps
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 
 
 def create_data_directories():
-    """Create data directories if they don't exist."""
+    """Create required data directories."""
     try:
         Path(DATA_DIR).mkdir(exist_ok=True)
         Path(EXTRACT_DIR).mkdir(exist_ok=True)
-        logging.info(f"✓ Data directories created: {DATA_DIR}, {EXTRACT_DIR}")
+        logging.info(f"✓ Directories created: {DATA_DIR}, {EXTRACT_DIR}")
     except Exception as e:
-        logging.error(f"✗ Error creating directories: {str(e)}")
+        logging.error(f"✗ Directory creation failed: {str(e)}")
         raise
 
 
 def download_kaggle_dataset():
-    """Download and extract Kaggle dataset using API token."""
+    """Download and extract Kaggle cryptocurrency dataset."""
     try:
         logging.info(f"→ Attempting to download dataset: {KAGGLE_DATASET}")
         

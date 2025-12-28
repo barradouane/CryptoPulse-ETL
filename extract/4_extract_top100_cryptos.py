@@ -1,12 +1,14 @@
 """
-EXTRACTION MASSIVE - Script 4: Top 100 Cryptos (Master List)
-Récupère les 100 cryptomonnaies principales par market cap avec leurs métadonnées complètes.
+Extract top 100 cryptocurrencies metadata from CoinGecko API.
+Retrieves comprehensive market data including price, volume, and market cap.
+Output: data/master_top100_cryptos.csv
 """
 
 import os
 import requests
 import pandas as pd
 import logging
+import math
 from datetime import datetime
 from pathlib import Path
 import time
@@ -16,8 +18,12 @@ DATA_DIR = "data"
 OUTPUT_FILE = f"{DATA_DIR}/master_top100_cryptos.csv"
 COINGECKO_API = "https://api.coingecko.com/api/v3"
 LOG_FORMAT = "%(asctime)s - %(levelname)s - %(message)s"
+MAX_RETRIES = 3
+RETRY_BACKOFF = 2  # Exponential backoff multiplier
 
-# Setup logging
+# Create directory BEFORE logging config
+Path(DATA_DIR).mkdir(exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format=LOG_FORMAT,
@@ -28,47 +34,63 @@ logging.basicConfig(
 )
 
 def create_data_directory():
-    """Create data directory if it doesn't exist."""
-    Path(DATA_DIR).mkdir(exist_ok=True)
+    """Create data directory (already done at module init)."""
     logging.info(f"OK Data directory ready: {DATA_DIR}")
 
 def fetch_top_cryptos(limit=100):
-    """
-    Fetch top cryptocurrencies by market cap.
-    Returns comprehensive data including price, volume, market cap, etc.
-    """
+    """Fetch top cryptocurrencies by market cap with comprehensive metadata."""
     all_cryptos = []
-    pages_needed = (limit // 250) + 1
+    pages_needed = math.ceil(limit / 250)  # Correct pagination calculation
     
     logging.info(f"-> Fetching top {limit} cryptocurrencies from CoinGecko...")
+    logging.info(f"  Pages needed: {pages_needed}")
     
     for page in range(1, pages_needed + 1):
-        try:
-            params = {
-                'vs_currency': 'usd',
-                'order': 'market_cap_desc',
-                'per_page': 250,
-                'page': page,
-                'sparkline': False,
-                'price_change_percentage': '1h,24h,7d,30d,1y'
-            }
-            
-            response = requests.get(
-                f"{COINGECKO_API}/coins/markets",
-                params=params,
-                timeout=30
-            )
-            
-            if response.status_code == 200:
-                data = response.json()
-                all_cryptos.extend(data)
-                logging.info(f"  OK Page {page}/{pages_needed}: {len(data)} cryptos fetched")
-                time.sleep(2)  # Rate limiting
-            else:
-                logging.error(f"  FAIL Error fetching page {page}: {response.status_code}")
+        retries = 0
+        while retries < MAX_RETRIES:
+            try:
+                params = {
+                    'vs_currency': 'usd',
+                    'order': 'market_cap_desc',
+                    'per_page': 250,
+                    'page': page,
+                    'sparkline': False,
+                    'price_change_percentage': '1h,24h,7d,30d,1y'
+                }
                 
-        except Exception as e:
-            logging.error(f"  FAIL Exception on page {page}: {str(e)}")
+                response = requests.get(
+                    f"{COINGECKO_API}/coins/markets",
+                    params=params,
+                    timeout=30
+                )
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    all_cryptos.extend(data)
+                    logging.info(f"  OK Page {page}/{pages_needed}: {len(data)} cryptos fetched")
+                    time.sleep(2)  # Rate limiting
+                    break  # Success, exit retry loop
+                
+                elif response.status_code == 429:
+                    # Rate limited: wait with exponential backoff
+                    wait_time = RETRY_BACKOFF ** retries
+                    logging.warning(f"  WARN Rate limited (429) on page {page}. Waiting {wait_time}s before retry {retries+1}/{MAX_RETRIES}...")
+                    time.sleep(wait_time)
+                    retries += 1
+                
+                else:
+                    logging.error(f"  FAIL Error fetching page {page}: {response.status_code}")
+                    break  # Don't retry on other errors
+                    
+            except Exception as e:
+                if retries < MAX_RETRIES - 1:
+                    wait_time = RETRY_BACKOFF ** retries
+                    logging.warning(f"  WARN Exception on page {page}: {str(e)}. Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                    retries += 1
+                else:
+                    logging.error(f"  FAIL Exception on page {page} (max retries): {str(e)}")
+                    break
     
     return all_cryptos[:limit]
 

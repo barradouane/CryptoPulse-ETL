@@ -1,7 +1,7 @@
 """
-EXTRACTION LAYER - Script 3: Web Scraping (Unstructured Data - Sentiment)
-Scrapes crypto news headlines from cryptonews.com for sentiment analysis.
-Output: data/raw_news_headlines.csv (per-coin short-term headlines)
+Extract cryptocurrency news headlines via web scraping.
+Scrapes recent crypto news from cryptonews.com for sentiment analysis.
+Output: data/raw_news_headlines.csv
 """
 
 import csv
@@ -13,7 +13,6 @@ import urllib.parse
 import logging
 import time
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - [%(levelname)s] - %(message)s',
@@ -24,24 +23,23 @@ logging.basicConfig(
 DATA_DIR = "data"
 OUTPUT_NEWS = f"{DATA_DIR}/raw_news_headlines.csv"
 TARGET_URL = "https://cryptonews.com/"
-# Focus coins (12)
 CORE_COINS = [
     "bitcoin", "ethereum", "binancecoin", "solana", "ripple", "cardano",
     "avalanche-2", "dogecoin", "polkadot", "polygon", "litecoin", "chainlink"
 ]
 HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
 }
 TIMEOUT = 15
 
 
 def create_data_directory():
-    """Create data directory if it doesn't exist."""
+    """Create data directory."""
     try:
         Path(DATA_DIR).mkdir(exist_ok=True)
         logging.info(f"✓ Data directory ready: {DATA_DIR}")
     except Exception as e:
-        logging.error(f"✗ Error creating directory: {str(e)}")
+        logging.error(f"✗ Directory creation failed: {str(e)}")
         raise
 
 

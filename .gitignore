@@ -5,12 +5,20 @@ __pycache__/
 # Virtual environment
 .venv/
 
+# Environment / secrets
+.env
+.kaggle/
+kaggle.json
+
 # Data outputs
 data/
 !data/README.md
 
-# Kaggle creds
-kaggle.json
+# Logs
+logs/
+
+# Build artifacts
+load/*.sql
 
 # VS Code
 .vscode/
